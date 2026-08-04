@@ -8,13 +8,20 @@ from models.ml_severity import predict_ml_mock
 from utils.report_gen import generate_pdf_report
 
 app = Flask(__name__)
-app.config['UPLOAD_FOLDER'] = 'static/uploads'
+if os.environ.get('VERCEL') == '1':
+    app.config['UPLOAD_FOLDER'] = '/tmp/uploads'
+    app.config['MASK_FOLDER'] = '/tmp/masks'
+    app.config['REPORT_FOLDER'] = '/tmp/reports'
+else:
+    app.config['UPLOAD_FOLDER'] = 'static/uploads'
+    app.config['MASK_FOLDER'] = 'static/masks'
+    app.config['REPORT_FOLDER'] = 'static/reports'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16 MB limit
 
 # Ensure upload directory exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-os.makedirs('static/masks', exist_ok=True)
-os.makedirs('static/reports', exist_ok=True)
+os.makedirs(app.config['MASK_FOLDER'], exist_ok=True)
+os.makedirs(app.config['REPORT_FOLDER'], exist_ok=True)
 
 # Initialize Database
 init_db()
@@ -65,7 +72,7 @@ def predict():
         
         # 1. Image Preprocessing & U-Net Segmentation
         mask_filename = "mask_" + filename
-        mask_path = os.path.join('static/masks', mask_filename)
+        mask_path = os.path.join(app.config['MASK_FOLDER'], mask_filename)
         predict_mask_mock(original_path, mask_path)
         
         # 2. CNN Feature Extraction
@@ -93,7 +100,7 @@ def predict():
         
         # 5. Generate Report
         report_filename = f"report_{record_id}.pdf"
-        report_path = os.path.join('static/reports', report_filename)
+        report_path = os.path.join(app.config['REPORT_FOLDER'], report_filename)
         
         from datetime import datetime
         
@@ -112,7 +119,8 @@ def predict():
         
         # Update db with report path
         import sqlite3
-        conn = sqlite3.connect("medseg.db")
+        from database import DB_FILE
+        conn = sqlite3.connect(DB_FILE)
         c = conn.cursor()
         c.execute("UPDATE patients SET report_path=? WHERE id=?", (report_filename, record_id))
         conn.commit()
@@ -137,7 +145,8 @@ def history():
 @app.route('/clear_history', methods=['POST'])
 def clear_history():
     import sqlite3
-    conn = sqlite3.connect("medseg.db")
+    from database import DB_FILE
+    conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
     c.execute("DELETE FROM patients")
     conn.commit()
@@ -179,8 +188,16 @@ def download_report(record_id):
     if not patient or not patient['report_path']:
         return "Report not found", 404
         
-    report_path = os.path.join('static/reports', patient['report_path'])
+    report_path = os.path.join(app.config['REPORT_FOLDER'], patient['report_path'])
     return send_file(report_path, as_attachment=True)
+
+@app.route('/uploads/<filename>')
+def uploaded_file(filename):
+    return send_file(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+
+@app.route('/masks/<filename>')
+def mask_file(filename):
+    return send_file(os.path.join(app.config['MASK_FOLDER'], filename))
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

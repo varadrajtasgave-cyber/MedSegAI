@@ -2,7 +2,10 @@ import sqlite3
 import os
 from datetime import datetime
 
-DB_FILE = "medseg.db"
+if os.environ.get('VERCEL') == '1':
+    DB_FILE = "/tmp/medseg.db"
+else:
+    DB_FILE = "medseg.db"
 
 def init_db():
     conn = sqlite3.connect(DB_FILE)
