@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Medical Image Segmentation - AI | Analysis Result{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end;">
+    <div>
+        <h1 style="font-size: 2.2rem; margin-bottom: 0.5rem; color: var(--text-main);">Diagnostic Results: {{ patient.scan_type }}</h1>
+        <p style="color: var(--text-muted); font-size: 1.1rem;">Patient: {{ patient.patient_name }} | {{ patient.gender }} | {{ patient.age }} yrs</p>
+    </div>
+    <div class="status-badge {% if patient.prediction_disease == 'Normal' %}status-normal{% else %}status-abnormal{% endif %}" style="font-size: 1.1rem; padding: 0.5rem 1.5rem;">
+        {{ patient.prediction_disease }}
+    </div>
+</div>
+
+<div class="bento-grid">
+    <!-- Left Column: Visual Segmentation (Span 7) -->
+    <div class="card col-span-7">
+        <h3 style="font-size: 1.1rem; margin-bottom: 1.5rem; color: var(--text-main); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">Visual Segmentation</h3>
+        <div class="image-comparison">
+            <div class="image-box">
+                <h4>Original Scan</h4>
+                <img src="{{ url_for('static', filename='uploads/' + patient.original_image) }}" alt="Original Scan" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%\' height=\'250\'><rect width=\'100%\' height=\'100%\' fill=\'%23f1f5f9\'/><text x=\'50%\' y=\'50%\' font-family=\'sans-serif\' font-size=\'16\' fill=\'%2394a3b8\' text-anchor=\'middle\' dominant-baseline=\'middle\'>Image Missing</text></svg>';">
+            </div>
+            <div class="image-box">
+                <h4>AI Mask</h4>
+                <img src="{{ url_for('static', filename='masks/' + patient.mask_image) }}" alt="AI Mask" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%\' height=\'250\'><rect width=\'100%\' height=\'100%\' fill=\'%23f1f5f9\'/><text x=\'50%\' y=\'50%\' font-family=\'sans-serif\' font-size=\'16\' fill=\'%2394a3b8\' text-anchor=\'middle\' dominant-baseline=\'middle\'>Mask Missing</text></svg>';">
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: AI Diagnostics & Report (Span 5) -->
+    <div class="col-span-5" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        
+        <div class="card">
+            <h3 style="font-size: 1.1rem; margin-bottom: 1.5rem; color: var(--text-main); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">Clinical Metrics</h3>
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <span class="label">Confidence</span>
+                    <span class="value">{{ patient.confidence }}</span>
+                </div>
+                <div class="metric-box">
+                    <span class="label">Severity</span>
+                    <span class="value" style="color: var(--severity-high);">{{ patient.severity }}</span>
+                </div>
+            </div>
+
+            <!-- Probability Chart -->
+            <div style="margin-top: 1.5rem;">
+                <canvas id="probabilityChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <div class="recommendation-box" style="flex: 1;">
+            <h4>Medical Recommendation</h4>
+            <p style="font-size: 0.95rem;">{{ patient.recommendation }}</p>
+        </div>
+
+        <a href="{{ url_for('download_report', record_id=patient.id) }}" class="btn-primary" style="text-decoration: none; text-align: center; display: block; padding: 1rem;">
+            ⬇ Download Diagnostic PDF
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const probs = JSON.parse('{{ patient.probabilities | safe }}');
+    const labels = Object.keys(probs);
+    const data = Object.values(probs);
+    
+    // Automatically detect theme colors
+    const isDark = document.body.getAttribute('data-theme') === 'dark';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
+    const textColor = isDark ? '#a1a1aa' : '#64748b';
+
+    const ctx = document.getElementById('probabilityChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Probability (%)',
+                data: data,
+                backgroundColor: 'rgba(2, 132, 199, 0.8)',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true, max: 100,
+                    grid: { color: gridColor },
+                    ticks: { color: textColor }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: textColor }
+                }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+{% endblock %}

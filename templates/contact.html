@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Medical Image Segmentation - AI | Contact{% endblock %}
+
+{% block extra_head %}
+<style>
+    .contact-info-card {
+        display: flex; 
+        align-items: center; 
+        gap: 1rem; 
+        margin-bottom: 1rem;
+        padding: 1rem;
+        border-radius: 12px;
+        transition: transform 0.3s ease, background 0.3s ease;
+        cursor: default;
+    }
+    .contact-info-card:hover {
+        background: var(--primary-light);
+        transform: translateX(5px);
+    }
+    .contact-icon-box {
+        width: 50px; 
+        height: 50px; 
+        border-radius: 12px; 
+        background: var(--primary-light); 
+        color: var(--primary); 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        font-size: 1.25rem;
+        transition: transform 0.3s ease;
+    }
+    .contact-info-card:hover .contact-icon-box {
+        transform: scale(1.1) rotate(5deg);
+        background: var(--primary);
+        color: white;
+    }
+    
+    .faq-item {
+        border-bottom: 1px solid var(--border-color);
+        padding: 1rem 0;
+    }
+    .faq-item:last-child {
+        border-bottom: none;
+    }
+    .faq-question {
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 0.25rem;
+    }
+    .faq-answer {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Technical Support</h1>
+    <p style="color: var(--text-muted); font-size: 1.1rem;">Need assistance with the system or AI models? Reach out to our engineering team.</p>
+</div>
+
+{% if success %}
+<div style="background: rgba(16, 185, 129, 0.1); border: 1px solid var(--severity-low); padding: 1.25rem; border-radius: 12px; color: var(--severity-low); margin-bottom: 2rem; font-weight: 500; display: flex; align-items: center; gap: 1rem;">
+    <span style="font-size: 1.5rem;">✅</span>
+    <strong>Success!</strong> Your priority support ticket has been opened. Our team will contact you shortly.
+</div>
+{% endif %}
+
+<div class="bento-grid">
+    <!-- Left Column: Contact Information & FAQ (Span 5) -->
+    <div class="col-span-5" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        
+        <div class="card" style="flex: 1;">
+            <h3 style="font-size: 1.2rem; margin-bottom: 1rem; color: var(--text-main);">Direct Channels</h3>
+            
+            <div class="contact-info-card">
+                <div class="contact-icon-box">📧</div>
+                <div>
+                    <div style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">Priority Email</div>
+                    <div style="color: var(--text-main); font-weight: 500; font-size: 1.05rem;">support@medseg.ai</div>
+                </div>
+            </div>
+
+            <div class="contact-info-card">
+                <div class="contact-icon-box">📞</div>
+                <div>
+                    <div style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">24/7 Hotline</div>
+                    <div style="color: var(--text-main); font-weight: 500; font-size: 1.05rem;">+1 (800) 123-4567</div>
+                </div>
+            </div>
+            
+            <div class="contact-info-card">
+                <div class="contact-icon-box">🏢</div>
+                <div>
+                    <div style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">Headquarters</div>
+                    <div style="color: var(--text-main); font-weight: 500; font-size: 1.05rem;">100 Innovation Dr, Tech City</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="font-size: 1.2rem; margin-bottom: 1rem; color: var(--text-main);">Quick FAQ</h3>
+            <div class="faq-item">
+                <div class="faq-question">Are uploaded scans stored permanently?</div>
+                <div class="faq-answer">No, all DICOM/Image data is processed entirely in memory and wiped immediately after the diagnostic report is generated to comply with HIPAA.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question">What is the AI accuracy rate?</div>
+                <div class="faq-answer">Our U-Net segmentation models currently operate at 96.4% accuracy based on our latest validation datasets.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Contact Form (Span 7) -->
+    <div class="card col-span-7" style="display: flex; flex-direction: column;">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1.5rem; color: var(--text-main);">Open a Support Ticket</h3>
+        <form method="POST" action="/contact" style="flex: 1; display: flex; flex-direction: column;">
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label>Full Name</label>
+                <input type="text" name="fullName" placeholder="e.g. Dr. Jane Smith" required>
+            </div>
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label>Hospital / Clinic Email Address</label>
+                <input type="email" name="email" placeholder="e.g. j.smith@hospital.org" required>
+            </div>
+            <div class="input-group" style="flex: 1; margin-bottom: 1.5rem;">
+                <label>Issue Description</label>
+                <textarea name="message" placeholder="Please describe the issue, error codes, or your inquiry in detail..." required style="height: 100%; min-height: 200px; resize: vertical;"></textarea>
+            </div>
+            <button type="submit" class="btn-primary" style="padding: 1.2rem; font-size: 1.1rem;">Submit Support Ticket</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

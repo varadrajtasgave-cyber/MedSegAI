@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Medical Image Segmentation - AI | Analytics{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; color: var(--text-main);">System Analytics</h1>
+    <p style="color: var(--text-muted); font-size: 1.1rem;">Overview of total AI analysis jobs and detected anomalies.</p>
+</div>
+    
+<div class="bento-grid">
+    <div class="card col-span-12">
+        <div class="metrics-grid" style="margin-bottom: 0;">
+            <div class="metric-box">
+                <span class="label">Total Scans Processed</span>
+                <span class="value" style="color: var(--primary);">{{ total }}</span>
+            </div>
+            <div class="metric-box">
+                <span class="label">Abnormal Detections</span>
+                <span class="value" style="color: var(--severity-high);">{{ abnormal }}</span>
+            </div>
+            <div class="metric-box">
+                <span class="label">Normal Scans</span>
+                <span class="value" style="color: var(--severity-low);">{{ normal }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card col-span-12" style="display: flex; flex-direction: column; align-items: center;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 2rem; color: var(--text-main); width: 100%; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">Scan Distribution</h3>
+        <div style="width: 100%; max-width: 400px;">
+            <canvas id="distributionChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const isDark = document.body.getAttribute('data-theme') === 'dark';
+    const textColor = isDark ? '#a1a1aa' : '#64748b';
+
+    const ctx = document.getElementById('distributionChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut', // Changed to doughnut for a more modern clinical look
+        data: {
+            labels: ['Abnormal', 'Normal'],
+            datasets: [{
+                data: [{{ abnormal }}, {{ normal }}],
+                backgroundColor: ['#ef4444', '#10b981'],
+                borderWidth: 0,
+                cutout: '70%'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: textColor, padding: 20 }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

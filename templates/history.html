@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Medical Image Segmentation - AI | History{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end;">
+    <div>
+        <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Patient History</h1>
+        <p style="color: var(--text-muted); font-size: 1.1rem;">
+            {% if filter_type %}
+                Showing records for <strong>{{ filter_type }}</strong>
+            {% else %}
+                Complete log of all patient scans and AI diagnostics
+            {% endif %}
+        </p>
+    </div>
+    
+    <form action="{{ url_for('clear_history') }}" method="POST" onsubmit="return confirm('Are you sure you want to completely erase the patient database? This action cannot be undone.');">
+        <button type="submit" style="background: none; border: 1px solid var(--severity-high); color: var(--severity-high); padding: 0.6rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
+            🗑 Clear All Records
+        </button>
+    </form>
+</div>
+    
+<div class="card col-span-12" style="padding: 0;">
+    <div class="history-table-container">
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date & Time</th>
+                    <th>Patient Name</th>
+                    <th>Scan Type</th>
+                    <th>AI Diagnosis</th>
+                    <th>Confidence</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in patients %}
+                <tr>
+                    <td style="color: var(--text-muted);">#{{ row.id }}</td>
+                    <td>{{ row.timestamp }}</td>
+                    <td style="font-weight: 600; color: var(--text-main);">{{ row.patient_name }}</td>
+                    <td>{{ row.scan_type }}</td>
+                    <td>
+                        <span class="status-badge {% if row.prediction_disease == 'Normal' %}status-normal{% else %}status-abnormal{% endif %}">
+                            {{ row.prediction_disease }}
+                        </span>
+                    </td>
+                    <td>{{ row.confidence }}</td>
+                    <td>
+                        <a href="{{ url_for('result', record_id=row.id) }}" style="color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.9rem;">View Report</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                        No patient records found in the database.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

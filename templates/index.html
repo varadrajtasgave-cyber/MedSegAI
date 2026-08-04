@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Medical Image Segmentation - AI | Home{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Clinical Image Analysis</h1>
+    <p style="color: var(--text-muted); font-size: 1.1rem;">Upload patient scans for automated deep learning segmentation and severity triage.</p>
+</div>
+
+<form id="uploadForm" enctype="multipart/form-data">
+    <div class="bento-grid">
+        <!-- Left Column: Patient Data (Span 4) -->
+        <div class="card col-span-4" style="display: flex; flex-direction: column;">
+            <h2 style="font-size: 1.2rem; margin-bottom: 1.5rem; color: var(--text-main);">Patient Demographics</h2>
+            
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label for="patientName">Patient Name</label>
+                <input type="text" id="patientName" name="patientName" required placeholder="e.g. John Doe">
+            </div>
+            
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label for="age">Age</label>
+                <input type="number" id="age" name="age" required placeholder="e.g. 45">
+            </div>
+
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label for="gender">Gender</label>
+                <select id="gender" name="gender" required>
+                    <option value="" disabled selected>Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label for="scan_type">Scan Type</label>
+                <select id="scan_type" name="scan_type" required>
+                    <option value="" disabled {% if not prefill_scan %}selected{% endif %}>Select Image Type</option>
+                    <option value="Brain MRI" {% if prefill_scan == 'Brain MRI' %}selected{% endif %}>Brain MRI</option>
+                    <option value="Chest X-ray" {% if prefill_scan == 'Chest X-ray' %}selected{% endif %}>Chest X-ray</option>
+                    <option value="Liver" {% if prefill_scan == 'Liver' %}selected{% endif %}>Liver Scan</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Right Column: Image Upload (Span 8) -->
+        <div class="card col-span-8">
+            <h2 style="font-size: 1.2rem; margin-bottom: 1.5rem; color: var(--text-main);">Diagnostic Imaging</h2>
+            
+            <div class="drop-zone" id="dropZone">
+                <input type="file" id="fileInput" name="file" accept="image/*" hidden required>
+                <div class="drop-content">
+                    <div class="upload-icon">📁</div>
+                    <p>Drag & Drop Medical Image Here</p>
+                    <span>Supports DICOM-converted JPEGs or PNGs</span>
+                </div>
+                <img id="imagePreview" class="image-preview" alt="Preview">
+            </div>
+            
+            <button type="submit" class="btn-primary" id="analyzeBtn" style="padding: 1rem; font-size: 1.1rem;">Run AI Analysis</button>
+        </div>
+    </div>
+</form>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loader"></div>
+    <h3>Executing Diagnostic Inference...</h3>
+    <p>Running Convolutional Neural Networks and U-Net Segmentation Models.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Medical Image Segmentation - AI{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="background-mesh"></div>
+    
+    <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <span class="highlight">Medical Image</span> Segmentation - AI
+            </div>
+            
+            <div class="sidebar-menu">
+                <a href="/" class="menu-item {% if request.path == '/' %}active{% endif %}">
+                    🏠 Home
+                </a>
+                
+                <!-- Brain MRI Group -->
+                <div class="menu-item" onclick="toggleSubmenu('brain-submenu')">
+                    🧠 Brain MRI
+                </div>
+                <div class="submenu" id="brain-submenu">
+                    <a href="/?scan=Brain MRI">Upload MRI</a>
+                    <a href="/history?filter=Brain MRI">Prediction</a>
+                    <a href="/history?filter=Brain MRI">Reports</a>
+                </div>
+                
+                <!-- Chest X-ray Group -->
+                <div class="menu-item" onclick="toggleSubmenu('chest-submenu')">
+                    🫁 Chest X-ray
+                </div>
+                <div class="submenu" id="chest-submenu">
+                    <a href="/?scan=Chest X-ray">Upload X-ray</a>
+                    <a href="/history?filter=Chest X-ray">Prediction</a>
+                    <a href="/history?filter=Chest X-ray">Reports</a>
+                </div>
+                
+                <!-- Liver Group -->
+                <div class="menu-item" onclick="toggleSubmenu('liver-submenu')">
+                    🫀 Liver
+                </div>
+                <div class="submenu" id="liver-submenu">
+                    <a href="/?scan=Liver">Upload Scan</a>
+                    <a href="/history?filter=Liver">Prediction</a>
+                    <a href="/history?filter=Liver">Reports</a>
+                </div>
+
+                <!-- Main Links Group -->
+                <a href="/history" class="menu-item {% if request.path == '/history' %}active{% endif %}" style="margin-top: 1rem;">
+                    📜 History
+                </a>
+                <a href="/analytics" class="menu-item {% if request.path == '/analytics' %}active{% endif %}">
+                    📊 Analytics
+                </a>
+                <a href="/about" class="menu-item {% if request.path == '/about' %}active{% endif %}">
+                    ℹ️ About
+                </a>
+                <a href="/contact" class="menu-item {% if request.path == '/contact' %}active{% endif %}">
+                    📞 Contact
+                </a>
+            </div>
+            
+            <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+                🌓 Switch Theme
+            </button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="container">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Submenu Toggle
+        function toggleSubmenu(id) {
+            const submenu = document.getElementById(id);
+            submenu.classList.toggle('open');
+        }
+        
+        // Theme Toggle Logic
+        function toggleTheme() {
+            const currentTheme = document.body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('medseg_theme', newTheme);
+        }
+        
+        // Auto-load Theme
+        const savedTheme = localStorage.getItem('medseg_theme') || 'light';
+        document.body.setAttribute('data-theme', savedTheme);
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
