@@ -6,3 +6,7 @@ medseg.db
 *.pth
 *.h5
 .DS_Store
+
+static/uploads/
+static/masks/
+static/reports/

@@ -1,106 +1,303 @@
 {% extends 'base.html' %}
 
-{% block title %}Medical Image Segmentation - AI | Analysis Result{% endblock %}
+{% block title %}Analysis Results - MedSeg AI Premium{% endblock %}
 
 {% block content %}
-<div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end;">
-    <div>
-        <h1 style="font-size: 2.2rem; margin-bottom: 0.5rem; color: var(--text-main);">Diagnostic Results: {{ patient.scan_type }}</h1>
-        <p style="color: var(--text-muted); font-size: 1.1rem;">Patient: {{ patient.patient_name }} | {{ patient.gender }} | {{ patient.age }} yrs</p>
+<!-- Premium Patient Header -->
+<div class="glass-card animate-slide-up" style="padding: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; align-items: center; gap: 1.5rem;">
+        <div style="width: 56px; height: 56px; border-radius: 16px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; border: 1px solid rgba(37,99,235,0.2);">
+            {{ patient.patient_name[0] | upper }}
+        </div>
+        <div>
+            <h1 style="font-size: 1.8rem; margin: 0; color: var(--text-main); font-weight: 700;">{{ patient.patient_name }}</h1>
+            <p style="color: var(--text-muted); margin-top: 0.25rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 500;">
+                <i data-lucide="scan" style="width: 16px; height: 16px;"></i> {{ patient.scan_type }} Analysis | ID: #{{ patient.id }}
+            </p>
+        </div>
     </div>
-    <div class="status-badge {% if patient.prediction_disease == 'Normal' %}status-normal{% else %}status-abnormal{% endif %}" style="font-size: 1.1rem; padding: 0.5rem 1.5rem;">
-        {{ patient.prediction_disease }}
+    
+    <div style="display: flex; gap: 1rem; align-items: center;">
+        <div class="premium-severity-badge severity-{{ patient.severity | lower }}">
+            <div class="glow-dot"></div>
+            {{ patient.prediction_disease }} ({{ patient.severity }})
+        </div>
+        <a href="{{ url_for('download_report', record_id=patient.id) }}" class="btn-primary" style="padding: 0.75rem 1.25rem; border-radius: 10px; display: flex; align-items: center; gap: 0.5rem; text-decoration: none;">
+            <i data-lucide="download"></i> Export PDF
+        </a>
     </div>
 </div>
 
 <div class="bento-grid">
-    <!-- Left Column: Visual Segmentation (Span 7) -->
-    <div class="card col-span-7">
-        <h3 style="font-size: 1.1rem; margin-bottom: 1.5rem; color: var(--text-main); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">Visual Segmentation</h3>
-        <div class="image-comparison">
-            <div class="image-box">
-                <h4>Original Scan</h4>
-                <img src="{{ url_for('uploaded_file', filename=patient.original_image) }}" alt="Original Scan" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%\' height=\'250\'><rect width=\'100%\' height=\'100%\' fill=\'%23f1f5f9\'/><text x=\'50%\' y=\'50%\' font-family=\'sans-serif\' font-size=\'16\' fill=\'%2394a3b8\' text-anchor=\'middle\' dominant-baseline=\'middle\'>Image Missing</text></svg>';">
-            </div>
-            <div class="image-box">
-                <h4>AI Mask</h4>
-                <img src="{{ url_for('mask_file', filename=patient.mask_image) }}" alt="AI Mask" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100%\' height=\'250\'><rect width=\'100%\' height=\'100%\' fill=\'%23f1f5f9\'/><text x=\'50%\' y=\'50%\' font-family=\'sans-serif\' font-size=\'16\' fill=\'%2394a3b8\' text-anchor=\'middle\' dominant-baseline=\'middle\'>Mask Missing</text></svg>';">
+    <!-- Left Column: Visuals (Span 8) -->
+    <div class="glass-card col-span-8 animate-fade-in delay-100" style="padding: 2rem; display: flex; flex-direction: column;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+            <h2 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 0.75rem;">
+                <i data-lucide="microscope" style="color: var(--primary);"></i> AI Visual Analysis
+            </h2>
+            <div class="premium-badges">
+                <span class="badge"><i data-lucide="cpu"></i> U-Net v2.1</span>
+                <span class="badge" style="color: var(--secondary); border-color: rgba(20,184,166,0.3);"><i data-lucide="layers"></i> Grad-CAM</span>
             </div>
         </div>
+
+        <!-- Image Comparison Slider -->
+        <div class="image-comparison-container" id="comparisonContainer">
+            <img src="{{ url_for('uploaded_file', filename=patient.original_image) }}" alt="Original Scan" class="img-background">
+            
+            {% set heatmap_file = 'heatmap_' ~ patient.original_image %}
+            <div class="img-overlay" id="imgOverlay">
+                <img src="{{ url_for('mask_file', filename=heatmap_file) }}" alt="AI Heatmap" class="img-foreground">
+            </div>
+            
+            <div class="slider-handle" id="sliderHandle">
+                <div class="slider-arrows">
+                    <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i>
+                    <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i>
+                </div>
+            </div>
+        </div>
+        
+        <p style="text-align: center; color: var(--text-muted); margin-top: 1rem; font-size: 0.9rem;">
+            <i data-lucide="move-horizontal" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle;"></i> Drag slider to compare Original Scan vs AI Heatmap
+        </p>
     </div>
 
-    <!-- Right Column: AI Diagnostics & Report (Span 5) -->
-    <div class="col-span-5" style="display: flex; flex-direction: column; gap: 1.5rem;">
-        
-        <div class="card">
-            <h3 style="font-size: 1.1rem; margin-bottom: 1.5rem; color: var(--text-main); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">Clinical Metrics</h3>
-            <div class="metrics-grid">
-                <div class="metric-box">
-                    <span class="label">Confidence</span>
-                    <span class="value">{{ patient.confidence }}</span>
-                </div>
-                <div class="metric-box">
-                    <span class="label">Severity</span>
-                    <span class="value" style="color: var(--severity-high);">{{ patient.severity }}</span>
-                </div>
-            </div>
+    <!-- Right Column: Metrics (Span 4) -->
+    <div class="glass-card col-span-4 animate-fade-in delay-200" style="padding: 2rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+            <i data-lucide="activity" style="color: var(--primary);"></i>
+            <h2 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main); margin: 0;">Clinical Metrics</h2>
+        </div>
 
-            <!-- Probability Chart -->
-            <div style="margin-top: 1.5rem;">
-                <canvas id="probabilityChart" height="200"></canvas>
+        <div style="text-align: center; margin-bottom: 2rem; position: relative;">
+            <div style="position: relative; width: 160px; height: 160px; margin: 0 auto;">
+                <canvas id="probChart"></canvas>
+                <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;">
+                    <span style="font-size: 2rem; font-weight: 800; color: var(--text-main);" id="topConfidenceValue">--%</span>
+                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Confidence</span>
+                </div>
             </div>
         </div>
 
-        <div class="recommendation-box" style="flex: 1;">
-            <h4>Medical Recommendation</h4>
-            <p style="font-size: 0.95rem;">{{ patient.recommendation }}</p>
+        <div style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem;">
+            <h3 style="font-size: 0.95rem; color: var(--text-muted); font-weight: 600; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.5px;">Model Performance</h3>
+            
+            {% set metrics = model_metrics %}
+            {% if metrics and metrics.Metrics %}
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--text-muted); font-size: 0.9rem;">Accuracy</span>
+                        <span style="color: var(--text-main); font-weight: 600;">{{ metrics.Metrics.Accuracy }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--text-muted); font-size: 0.9rem;">Precision</span>
+                        <span style="color: var(--text-main); font-weight: 600;">{{ metrics.Metrics.Precision }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--text-muted); font-size: 0.9rem;">F1-Score</span>
+                        <span style="color: var(--text-main); font-weight: 600;">{{ metrics.Metrics['F1-Score'] }}</span>
+                    </div>
+                </div>
+            {% else %}
+                <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center;">Performance metrics unavailable for this model version.</p>
+            {% endif %}
         </div>
-
-        <a href="{{ url_for('download_report', record_id=patient.id) }}" class="btn-primary" style="text-decoration: none; text-align: center; display: block; padding: 1rem;">
-            ⬇ Download Diagnostic PDF
-        </a>
     </div>
 </div>
-{% endblock %}
 
-{% block scripts %}
+<style>
+/* Premium Severity Badges */
+.premium-severity-badge {
+    padding: 0.6rem 1.25rem;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    letter-spacing: 0.5px;
+}
+.severity-high {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--severity-high);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+.severity-high .glow-dot { background: var(--severity-high); box-shadow: 0 0 12px var(--severity-high); }
+
+.severity-moderate {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--severity-medium);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+.severity-moderate .glow-dot { background: var(--severity-medium); box-shadow: 0 0 12px var(--severity-medium); }
+
+.severity-low {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--severity-low);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.severity-low .glow-dot { background: var(--severity-low); box-shadow: 0 0 12px var(--severity-low); }
+
+.glow-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+/* Image Comparison Slider */
+.image-comparison-container {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    aspect-ratio: 1;
+}
+
+.img-background {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.img-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50%; /* Initial width */
+    height: 100%;
+    overflow: hidden;
+}
+
+.img-foreground {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    /* We need the foreground image to match the container width, 
+       even though its parent is clipped. */
+    width: 100vw;
+    max-width: 800px;
+}
+
+/* Fix object fit constraint for slider */
+.image-comparison-container {
+    display: flex;
+    justify-content: center;
+}
+.img-foreground, .img-background {
+    width: 800px;
+    height: auto;
+    object-fit: contain;
+}
+
+.slider-handle {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 4px;
+    height: 100%;
+    background: var(--primary);
+    cursor: ew-resize;
+    z-index: 10;
+    transform: translateX(-50%);
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+}
+
+.slider-arrows {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 40px;
+    background: var(--primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    color: white;
+    box-shadow: 0 4px 10px rgba(37,99,235,0.5);
+}
+</style>
+
 <script>
-    const probs = JSON.parse('{{ patient.probabilities | safe }}');
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. Chart.js Doughnut (Circular Confidence)
+    const ctx = document.getElementById('probChart').getContext('2d');
+    const probs = {{ patient.probabilities | safe }};
     const labels = Object.keys(probs);
     const data = Object.values(probs);
     
-    // Automatically detect theme colors
-    const isDark = document.body.getAttribute('data-theme') === 'dark';
-    const gridColor = isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
-    const textColor = isDark ? '#a1a1aa' : '#64748b';
-
-    const ctx = document.getElementById('probabilityChart').getContext('2d');
+    // Find highest confidence
+    const maxProb = Math.max(...data);
+    document.getElementById('topConfidenceValue').innerText = maxProb.toFixed(1) + '%';
+    
     new Chart(ctx, {
-        type: 'bar',
+        type: 'doughnut',
         data: {
             labels: labels,
             datasets: [{
-                label: 'Probability (%)',
                 data: data,
-                backgroundColor: 'rgba(2, 132, 199, 0.8)',
-                borderRadius: 4
+                backgroundColor: ['#EF4444', '#10B981', '#F59E0B'],
+                borderWidth: 0,
+                cutout: '80%'
             }]
         },
         options: {
             responsive: true,
-            scales: {
-                y: {
-                    beginAtZero: true, max: 100,
-                    grid: { color: gridColor },
-                    ticks: { color: textColor }
-                },
-                x: {
-                    grid: { display: false },
-                    ticks: { color: textColor }
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ' + context.raw.toFixed(1) + '%';
+                        }
+                    }
                 }
-            },
-            plugins: { legend: { display: false } }
+            }
         }
     });
+
+    // 2. Image Comparison Slider Logic
+    const container = document.getElementById('comparisonContainer');
+    const slider = document.getElementById('sliderHandle');
+    const overlay = document.getElementById('imgOverlay');
+    
+    let isDragging = false;
+
+    slider.addEventListener('mousedown', () => isDragging = true);
+    window.addEventListener('mouseup', () => isDragging = false);
+    
+    slider.addEventListener('touchstart', () => isDragging = true);
+    window.addEventListener('touchend', () => isDragging = false);
+
+    const updateSlider = (e) => {
+        if (!isDragging) return;
+        
+        let rect = container.getBoundingClientRect();
+        // Calculate X position relative to container
+        let x = (e.pageX || e.touches[0].pageX) - rect.left - window.scrollX;
+        
+        // Boundaries
+        if (x < 0) x = 0;
+        if (x > rect.width) x = rect.width;
+        
+        slider.style.left = x + 'px';
+        overlay.style.width = x + 'px';
+    };
+
+    window.addEventListener('mousemove', updateSlider);
+    window.addEventListener('touchmove', updateSlider);
+});
 </script>
 {% endblock %}

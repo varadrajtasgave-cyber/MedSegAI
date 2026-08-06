@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+.env
+.git/
+static/uploads/*
+!static/uploads/.gitkeep
+static/masks/*
+!static/masks/.gitkeep
+static/reports/*
+!static/reports/.gitkeep
+medseg.db

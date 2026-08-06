@@ -14,8 +14,11 @@ try:
             
             self.pool = nn.MaxPool2d(2)
             
-            # Bottleneck
-            self.bottleneck = self.conv_block(512, 1024)
+            # Bottleneck with Dropout for regularization
+            self.bottleneck = nn.Sequential(
+                self.conv_block(512, 1024),
+                nn.Dropout2d(0.3)
+            )
             
             # Decoder
             self.upconv4 = nn.ConvTranspose2d(1024, 512, 2, stride=2)
@@ -31,13 +34,17 @@ try:
             self.dec1 = self.conv_block(128, 64)
             
             self.out_conv = nn.Conv2d(64, out_channels, 1)
-            self.sigmoid = nn.Sigmoid()
+            # Remove Sigmoid here so we can use BCEWithLogitsLoss during training
+            # We will apply sigmoid during inference
 
         def conv_block(self, in_c, out_c):
+            # Added BatchNorm2d for stability and faster convergence
             return nn.Sequential(
                 nn.Conv2d(in_c, out_c, 3, padding=1),
+                nn.BatchNorm2d(out_c),
                 nn.ReLU(inplace=True),
                 nn.Conv2d(out_c, out_c, 3, padding=1),
+                nn.BatchNorm2d(out_c),
                 nn.ReLU(inplace=True)
             )
 
@@ -69,34 +76,69 @@ try:
             d1 = self.dec1(d1)
             
             out = self.out_conv(d1)
-            return self.sigmoid(out)
+            return out # Raw logits
 except ImportError:
     pass
 
-# Mock inference function for the web app
-def predict_mask_mock(image_path, output_path):
-    import cv2
-    import numpy as np
+import os
+import cv2
+import numpy as np
+import torch
+import torchvision.transforms as transforms
+
+def predict_mask_pytorch(image_path, mask_output_path, heatmap_output_path=None):
+    # 1. Load PyTorch Model
+    model = UNet(in_channels=1, out_channels=1)
+    weights_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'weights', 'unet_weights.pth')
     
-    # Read the image in grayscale
-    img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
-    if img is None:
-        return False
+    if os.path.exists(weights_path):
+        model.load_state_dict(torch.load(weights_path, map_location=torch.device('cpu'), weights_only=True))
+    model.eval()
+    
+    # 2. Image Preprocessing
+    img_gray = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+    if img_gray is None:
+        return 0.0
         
-    img = cv2.resize(img, (256, 256))
+    img_resized = cv2.resize(img_gray, (256, 256))
     
-    # Simulate a tumor mask using thresholding and morphological operations
-    # High intensity regions are often tumors in T2/FLAIR MRI
-    _, thresh = cv2.threshold(img, 180, 255, cv2.THRESH_BINARY)
-    kernel = np.ones((5,5), np.uint8)
-    mask = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, kernel)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    # Use exact same normalization as training
+    transform = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.5], std=[0.5])
+    ])
     
-    # Apply a colormap to make it look like a segmented mask
-    mask_colored = cv2.applyColorMap(mask, cv2.COLORMAP_JET)
-    # Blend with original image
-    img_colored = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
-    blended = cv2.addWeighted(img_colored, 0.7, mask_colored, 0.3, 0)
+    input_tensor = transform(img_resized).unsqueeze(0)
     
-    cv2.imwrite(output_path, blended)
-    return True
+    # 3. PyTorch Forward Pass
+    with torch.no_grad():
+        output_logits = model(input_tensor)
+        # Apply sigmoid to get probabilities since we removed it from the model
+        output_probs = torch.sigmoid(output_logits)
+        
+    output_np = output_probs.squeeze().cpu().numpy()
+    
+    # 4. Generate Mask & Heatmap natively from PyTorch output
+    # Threshold at 0.5 for binary mask
+    binary_mask = (output_np > 0.5).astype(np.uint8) * 255
+    cv2.imwrite(mask_output_path, binary_mask)
+    
+    if heatmap_output_path:
+        # Generate Grad-CAM style heatmap using actual PyTorch probabilities
+        heatmap_uint8 = (output_np * 255).astype(np.uint8)
+        mask_colored = cv2.applyColorMap(heatmap_uint8, cv2.COLORMAP_JET)
+        
+        # Overlay on original grayscale image
+        img_colored = cv2.cvtColor(img_resized, cv2.COLOR_GRAY2BGR)
+        blended = cv2.addWeighted(img_colored, 0.6, mask_colored, 0.4, 0)
+        
+        # Zero out the heatmap where probability is very low for cleaner look
+        low_prob_mask = output_np < 0.1
+        blended[low_prob_mask] = img_colored[low_prob_mask]
+        
+        cv2.imwrite(heatmap_output_path, blended)
+        
+    # Calculate anomaly intensity strictly based on PyTorch mask area
+    intensity = (np.sum(output_np > 0.5) / output_np.size) * 100
+    
+    return intensity

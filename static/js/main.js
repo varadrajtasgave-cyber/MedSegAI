@@ -1,114 +1,130 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const uploadArea = document.getElementById('dropZone');
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. Image Preview Logic
     const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
     const imagePreview = document.getElementById('imagePreview');
-    const uploadForm = document.getElementById('uploadForm');
-    const btnText = document.querySelector('.btn-text');
-    const btnLoader = document.getElementById('btnLoader');
-    const predictBtn = document.getElementById('analyzeBtn');
 
-    if(!uploadArea) return; // Only run on index page
-
-    // Drag and drop events
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-        uploadArea.addEventListener(eventName, preventDefaults, false);
-    });
-
-    function preventDefaults(e) {
-        e.preventDefault();
-        e.stopPropagation();
-    }
-
-    ['dragenter', 'dragover'].forEach(eventName => {
-        uploadArea.addEventListener(eventName, highlight, false);
-    });
-
-    ['dragleave', 'drop'].forEach(eventName => {
-        uploadArea.addEventListener(eventName, unhighlight, false);
-    });
-
-    function highlight(e) {
-        uploadArea.classList.add('dragover');
-    }
-
-    function unhighlight(e) {
-        uploadArea.classList.remove('dragover');
-    }
-
-    uploadArea.addEventListener('drop', handleDrop, false);
-    uploadArea.addEventListener('click', () => fileInput.click());
-
-    function handleDrop(e) {
-        let dt = e.dataTransfer;
-        let files = dt.files;
-        handleFiles(files);
-    }
-
-    fileInput.addEventListener('change', function() {
-        handleFiles(this.files);
-    });
-
-    function handleFiles(files) {
-        if (files.length > 0) {
-            const file = files[0];
-            if (file.type.startsWith('image/')) {
-                fileInput.files = files; // update input
-                
-                // Show preview
+    if (fileInput && dropZone) {
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
                 const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onloadend = function() {
-                    imagePreview.src = reader.result;
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
                     imagePreview.style.display = 'block';
-                    document.querySelector('.drop-content').style.display = 'none';
+                    dropZone.querySelector('.drop-content').style.display = 'none';
+                    dropZone.style.padding = '1rem';
                 }
+                reader.readAsDataURL(this.files[0]);
             } else {
-                alert('Please upload an image file (JPEG, PNG).');
+                imagePreview.src = '';
+                imagePreview.style.display = 'none';
+                dropZone.querySelector('.drop-content').style.display = 'block';
+                dropZone.style.padding = '3rem 2rem';
             }
-        }
-    }
-
-    // Form submission
-    uploadForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
+        });
         
-        if (!fileInput.files.length) {
-            alert('Please select an image first.');
-            return;
-        }
-
-        // UI Loading state
-        const loadingOverlay = document.getElementById('loadingOverlay');
-        if (loadingOverlay) loadingOverlay.style.display = 'flex';
-        if (predictBtn) predictBtn.disabled = true;
-
-        const formData = new FormData(uploadForm);
-
-        try {
-            const response = await fetch('/predict', {
-                method: 'POST',
-                body: formData
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                // Redirect to result page
-                window.location.href = `/result/${data.record_id}`;
-            } else {
-                alert('Error: ' + data.error);
-                resetButton();
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--primary)'; });
+        dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--border-color)'; });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--border-color)';
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                const event = new Event('change');
+                fileInput.dispatchEvent(event);
             }
-        } catch (error) {
-            console.error('Error:', error);
-            alert('An error occurred during prediction.');
-            resetButton();
-        }
-    });
-
-    function resetButton() {
-        if (predictBtn) predictBtn.disabled = false;
-        const loadingOverlay = document.getElementById('loadingOverlay');
-        if (loadingOverlay) loadingOverlay.style.display = 'none';
+        });
     }
+
+    // 2. Form Submission Logic
+    const uploadForm = document.getElementById('uploadForm');
+    if (uploadForm) {
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const scanType = document.getElementById('scan_type').value;
+            const file = fileInput.files[0];
+            
+            if (!scanType) {
+                showToast("Please select a Scan Type Protocol before analyzing.", "error");
+                return;
+            }
+            if (!file) {
+                showToast("Please upload an image before analyzing.", "error");
+                return;
+            }
+            
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.style.display = 'flex';
+
+            const formData = new FormData(uploadForm);
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    window.location.href = `/result/${data.record_id}`;
+                } else {
+                    showToast('Error: ' + data.error, "error");
+                    loadingOverlay.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('An error occurred during prediction.', "error");
+                loadingOverlay.style.display = 'none';
+            }
+        });
+    }
+
+    // 3. Intersection Observer for Scroll Reveals
+    const observerOptions = { threshold: 0.1, rootMargin: "0px 0px -50px 0px" };
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('active');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, observerOptions);
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 });
+
+// Toast Notification System
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    
+    const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+    toast.innerHTML = `<i data-lucide="${icon}"></i> <span>${message}</span>`;
+    
+    container.appendChild(toast);
+    if(typeof lucide !== 'undefined') lucide.createIcons();
+    
+    setTimeout(() => toast.classList.add('show'), 10);
+    
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 400);
+    }, 4000);
+}
+
+// Tab Switching System
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    document.getElementById(tabId).classList.add('active');
+    event.currentTarget.classList.add('active');
+}

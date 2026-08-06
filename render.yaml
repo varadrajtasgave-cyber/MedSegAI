@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: medseg-ai
+    env: docker
+    plan: free
+    region: oregon
+    dockerCommand: gunicorn --bind 0.0.0.0:$PORT --workers 4 wsgi:app
+    envVars:
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: RENDER
+        value: "1"
+      - key: GMAIL_EMAIL
+        value: "YOUR_GMAIL_HERE@gmail.com"
+      - key: GMAIL_APP_PASSWORD
+        value: "YOUR_16_DIGIT_APP_PASSWORD"
+    disk:
+      name: sqlite-data
+      mountPath: /app/data
+      sizeGB: 1

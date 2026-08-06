@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}Medical Image Segmentation - AI | History{% endblock %}
+{% block title %}Patient History - MedSeg AI Premium{% endblock %}
 
 {% block content %}
-<div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end;">
+<div class="dashboard-header animate-slide-up">
     <div>
-        <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Patient History</h1>
-        <p style="color: var(--text-muted); font-size: 1.1rem;">
+        <h1 style="font-size: 2.2rem; margin-bottom: 0.25rem; color: var(--text-main); font-weight: 700;">Patient Records</h1>
+        <p style="color: var(--text-muted); font-size: 1rem;">
             {% if filter_type %}
                 Showing records for <strong>{{ filter_type }}</strong>
             {% else %}
@@ -15,53 +15,305 @@
         </p>
     </div>
     
-    <form action="{{ url_for('clear_history') }}" method="POST" onsubmit="return confirm('Are you sure you want to completely erase the patient database? This action cannot be undone.');">
-        <button type="submit" style="background: none; border: 1px solid var(--severity-high); color: var(--severity-high); padding: 0.6rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
-            🗑 Clear All Records
-        </button>
-    </form>
-</div>
-    
-<div class="card col-span-12" style="padding: 0;">
-    <div class="history-table-container">
-        <table class="history-table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Date & Time</th>
-                    <th>Patient Name</th>
-                    <th>Scan Type</th>
-                    <th>AI Diagnosis</th>
-                    <th>Confidence</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in patients %}
-                <tr>
-                    <td style="color: var(--text-muted);">#{{ row.id }}</td>
-                    <td>{{ row.timestamp }}</td>
-                    <td style="font-weight: 600; color: var(--text-main);">{{ row.patient_name }}</td>
-                    <td>{{ row.scan_type }}</td>
-                    <td>
-                        <span class="status-badge {% if row.prediction_disease == 'Normal' %}status-normal{% else %}status-abnormal{% endif %}">
-                            {{ row.prediction_disease }}
-                        </span>
-                    </td>
-                    <td>{{ row.confidence }}</td>
-                    <td>
-                        <a href="{{ url_for('result', record_id=row.id) }}" style="color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.9rem;">View Report</a>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="7" style="text-align: center; padding: 3rem; color: var(--text-muted);">
-                        No patient records found in the database.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div style="display: flex; gap: 1rem; align-items: center;">
+        <form action="{{ url_for('clear_history') }}" method="POST" onsubmit="return confirm('Are you sure you want to completely erase the patient database? This action cannot be undone.');">
+            <button type="submit" class="btn-outline-danger" style="padding: 0.75rem 1.25rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 600; border-radius: 10px;">
+                <i data-lucide="trash-2" style="width: 18px; height: 18px;"></i> Clear Database
+            </button>
+        </form>
     </div>
 </div>
+
+<!-- Filters and Search Bar -->
+<div class="glass-card animate-fade-in delay-100" style="padding: 1rem 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
+    <div class="topbar-search" style="width: 100%; max-width: 400px; margin: 0; background: rgba(0,0,0,0.02);">
+        <i data-lucide="search" class="search-icon"></i>
+        <input type="text" id="searchInput" placeholder="Search by patient name, ID, or diagnosis..." onkeyup="filterHistory()">
+    </div>
+    
+    <div style="display: flex; gap: 1rem; align-items: center;">
+        <select class="premium-input" id="filterScanType" onchange="filterHistory()" style="padding: 0.5rem 1rem; min-width: 150px;">
+            <option value="all">All Scans</option>
+            <option value="Brain MRI">Brain MRI</option>
+            <option value="Chest X-ray">Chest X-ray</option>
+            <option value="Liver">Liver Scan</option>
+        </select>
+        <select class="premium-input" id="filterSeverity" onchange="filterHistory()" style="padding: 0.5rem 1rem; min-width: 150px;">
+            <option value="all">All Severities</option>
+            <option value="High">High</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Low">Low</option>
+        </select>
+        <button class="btn-outline" style="padding: 0.5rem 1rem;" onclick="sortCards()"><i data-lucide="arrow-up-down"></i> Sort Date</button>
+    </div>
+</div>
+
+<!-- History Cards Grid -->
+<div class="history-grid animate-slide-up delay-200" id="historyGrid">
+    {% for row in patients %}
+    <div class="glass-card history-card" data-name="{{ row.patient_name | lower }}" data-scan="{{ row.scan_type }}" data-severity="{{ row.severity | default('low') | lower }}" data-id="{{ row.id }}" data-timestamp="{{ row.timestamp }}">
+        <div class="card-header">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div class="avatar-circle">
+                    {{ row.patient_name[0] | upper }}
+                </div>
+                <div>
+                    <h3 class="patient-name">{{ row.patient_name }}</h3>
+                    <p class="record-id">ID: #{{ row.id }} • {{ row.timestamp.split(' ')[0] if row.timestamp else '' }}</p>
+                </div>
+            </div>
+            <div class="more-actions">
+                <i data-lucide="more-vertical"></i>
+            </div>
+        </div>
+        
+        <div class="card-body">
+            <div class="info-row">
+                <span class="label"><i data-lucide="scan"></i> Scan Type</span>
+                <span class="value">{{ row.scan_type }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label"><i data-lucide="brain-circuit"></i> AI Diagnosis</span>
+                <span class="value font-semibold">{{ row.prediction_disease }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label"><i data-lucide="target"></i> Confidence</span>
+                <span class="value">{{ row.confidence }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label"><i data-lucide="alert-triangle"></i> Severity</span>
+                <span class="premium-severity-badge severity-{{ row.severity | default('low') | lower }} small-badge">
+                    <div class="glow-dot"></div> {{ row.severity | default('Low') }}
+                </span>
+            </div>
+        </div>
+        
+        <div class="card-footer">
+            <a href="{{ url_for('result', record_id=row.id) }}" class="btn-primary-sm">
+                <i data-lucide="eye"></i> View
+            </a>
+            <a href="{{ url_for('download_report', record_id=row.id) }}" class="btn-outline-sm">
+                <i data-lucide="download"></i> Report
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 4rem 2rem;">
+        <i data-lucide="inbox" style="width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 1rem; opacity: 0.5;"></i>
+        <h3 style="color: var(--text-main); margin-bottom: 0.5rem;">No Records Found</h3>
+        <p style="color: var(--text-muted);">The database is currently empty.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+/* Dashboard Header */
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2.5rem;
+}
+
+.btn-outline-danger {
+    background: transparent;
+    border: 2px solid var(--severity-high);
+    color: var(--severity-high);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.btn-outline-danger:hover {
+    background: var(--severity-high);
+    color: white;
+}
+
+/* History Grid */
+.history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+}
+
+.history-card {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.history-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1rem;
+}
+
+.avatar-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.patient-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0;
+}
+
+.record-id {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+
+.more-actions {
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.25rem;
+}
+
+.card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+}
+
+.info-row .label {
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.info-row .label i { width: 14px; height: 14px; }
+.info-row .value { color: var(--text-main); font-weight: 500; }
+.font-semibold { font-weight: 600 !important; }
+
+.card-footer {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.btn-primary-sm {
+    flex: 1;
+    background: var(--primary);
+    color: white;
+    padding: 0.6rem;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+.btn-primary-sm:hover { background: var(--primary-dark); }
+
+.btn-outline-sm {
+    flex: 1;
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 0.6rem;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+.btn-outline-sm:hover { background: var(--primary-light); }
+
+/* Premium Severity Badges (Small version for cards) */
+.premium-severity-badge {
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.severity-high { background: rgba(239, 68, 68, 0.15); color: var(--severity-high); border: 1px solid rgba(239, 68, 68, 0.3); }
+.severity-high .glow-dot { background: var(--severity-high); box-shadow: 0 0 8px var(--severity-high); }
+.severity-moderate { background: rgba(245, 158, 11, 0.15); color: var(--severity-medium); border: 1px solid rgba(245, 158, 11, 0.3); }
+.severity-moderate .glow-dot { background: var(--severity-medium); box-shadow: 0 0 8px var(--severity-medium); }
+.severity-low { background: rgba(16, 185, 129, 0.15); color: var(--severity-low); border: 1px solid rgba(16, 185, 129, 0.3); }
+.severity-low .glow-dot { background: var(--severity-low); box-shadow: 0 0 8px var(--severity-low); }
+.glow-dot { width: 8px; height: 8px; border-radius: 50%; animation: pulse 2s infinite; }
+</style>
+
+<script>
+let sortAsc = false;
+
+function filterHistory() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const scanType = document.getElementById('filterScanType').value;
+    const severity = document.getElementById('filterSeverity').value.toLowerCase();
+    
+    const cards = document.querySelectorAll('.history-card');
+    
+    cards.forEach(card => {
+        const name = card.getAttribute('data-name');
+        const scan = card.getAttribute('data-scan');
+        const sev = card.getAttribute('data-severity');
+        const id = card.getAttribute('data-id');
+        
+        const matchSearch = name.includes(input) || id.includes(input) || card.innerText.toLowerCase().includes(input);
+        const matchScan = (scanType === 'all' || scan === scanType);
+        const matchSev = (severity === 'all' || sev === severity);
+        
+        if (matchSearch && matchScan && matchSev) {
+            card.style.display = 'flex';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+function sortCards() {
+    sortAsc = !sortAsc;
+    const grid = document.getElementById('historyGrid');
+    const cards = Array.from(grid.querySelectorAll('.history-card'));
+    
+    cards.sort((a, b) => {
+        const dateA = new Date(a.getAttribute('data-timestamp') || 0);
+        const dateB = new Date(b.getAttribute('data-timestamp') || 0);
+        
+        return sortAsc ? dateA - dateB : dateB - dateA;
+    });
+    
+    // Reappend in new order
+    cards.forEach(card => grid.appendChild(card));
+}
+</script>
 {% endblock %}

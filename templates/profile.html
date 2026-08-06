@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Profile - MedSeg AI Premium{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-slide-up">
+    <div>
+        <h1 style="font-size: 2.2rem; margin-bottom: 0.25rem; color: var(--text-main); font-weight: 700;">Doctor Profile</h1>
+        <p style="color: var(--text-muted); font-size: 1rem;">Manage your account details and security settings.</p>
+    </div>
+</div>
+
+<div class="bento-grid">
+    <!-- Left Column: Profile Info & Actions -->
+    <div class="col-span-4" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        
+        <!-- Profile Info Card -->
+        <div class="glass-card animate-fade-in delay-100" style="padding: 2rem; text-align: center;">
+            <div style="width: 96px; height: 96px; background: var(--primary-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem auto; color: var(--primary); border: 2px solid rgba(37,99,235,0.2);">
+                <i data-lucide="user" style="width: 48px; height: 48px;"></i>
+            </div>
+            <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin: 0;">{{ current_user.full_name }}</h2>
+            <p style="color: var(--text-muted); margin: 0.25rem 0 1.5rem 0; font-weight: 500;">Radiology Specialist</p>
+            
+            <div style="text-align: left; background: rgba(0,0,0,0.02); padding: 1rem; border-radius: 12px; margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; color: var(--text-muted); margin-bottom: 0.25rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;">Email Address</label>
+                <p style="font-size: 1rem; color: var(--text-main); margin: 0; font-weight: 500;">{{ current_user.email }}</p>
+            </div>
+            
+            <div style="text-align: left; background: rgba(0,0,0,0.02); padding: 1rem; border-radius: 12px;">
+                <label style="display: block; font-weight: 600; color: var(--text-muted); margin-bottom: 0.25rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;">Contact Number</label>
+                <p style="font-size: 1rem; color: var(--text-main); margin: 0; font-weight: 500;">{{ current_user.contact_number }}</p>
+            </div>
+        </div>
+        
+        <!-- Profile Actions Card -->
+        <div class="glass-card animate-fade-in delay-200" style="padding: 2rem;">
+            <h3 style="font-size: 1.1rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                <i data-lucide="settings" style="color: var(--primary);"></i> Account Settings
+            </h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <button type="button" onclick="document.getElementById('editProfileModal').classList.add('active')" class="btn-profile-action">
+                    <i data-lucide="edit-3"></i> Edit Profile
+                </button>
+                
+                <button type="button" onclick="document.getElementById('changePasswordModal').classList.add('active')" class="btn-profile-action">
+                    <i data-lucide="key"></i> Change Password
+                </button>
+                
+                <a href="{{ url_for('download_profile') }}" class="btn-profile-action">
+                    <i data-lucide="download"></i> Download Profile
+                </a>
+                
+                <a href="{{ url_for('logout') }}" class="btn-profile-action text-danger" style="margin-top: 0.5rem;">
+                    <i data-lucide="log-out"></i> Logout
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Activity Overview -->
+    <div class="col-span-8">
+        <div class="glass-card animate-slide-up delay-300" style="padding: 2rem; height: 100%;">
+            <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                <i data-lucide="bar-chart-2" style="color: var(--primary);"></i> Activity Overview
+            </h3>
+            
+            <div class="stats-grid">
+                <div class="premium-stat-box">
+                    <div class="stat-icon"><i data-lucide="users"></i></div>
+                    <div class="stat-value">{{ stats.total_patients }}</div>
+                    <div class="stat-label">Total Patients Analyzed</div>
+                </div>
+                
+                <div class="premium-stat-box">
+                    <div class="stat-icon" style="color: var(--secondary); background: rgba(20, 184, 166, 0.1);"><i data-lucide="file-text"></i></div>
+                    <div class="stat-value">{{ stats.total_reports }}</div>
+                    <div class="stat-label">Total Reports Generated</div>
+                </div>
+                
+                <div class="premium-stat-box">
+                    <div class="stat-icon" style="color: #F59E0B; background: rgba(245, 158, 11, 0.1);"><i data-lucide="brain"></i></div>
+                    <div class="stat-value">{{ stats.brain_mri }}</div>
+                    <div class="stat-label">Brain MRI Scans</div>
+                </div>
+                
+                <div class="premium-stat-box">
+                    <div class="stat-icon" style="color: #8B5CF6; background: rgba(139, 92, 246, 0.1);"><i data-lucide="activity"></i></div>
+                    <div class="stat-value">{{ stats.chest_xray }}</div>
+                    <div class="stat-label">Chest X-ray Scans</div>
+                </div>
+                
+                <div class="premium-stat-box">
+                    <div class="stat-icon" style="color: #EC4899; background: rgba(236, 72, 153, 0.1);"><i data-lucide="scan"></i></div>
+                    <div class="stat-value">{{ stats.liver_ct }}</div>
+                    <div class="stat-label">Liver CT Scans</div>
+                </div>
+            </div>
+            
+            <!-- Account Security Card -->
+            <div style="margin-top: 2rem; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 12px; padding: 1.5rem; display: flex; align-items: flex-start; gap: 1rem;">
+                <div style="background: var(--severity-low); color: white; padding: 0.5rem; border-radius: 50%; flex-shrink: 0;">
+                    <i data-lucide="shield-check" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <h4 style="color: var(--text-main); font-size: 1.1rem; margin: 0 0 0.25rem 0; font-weight: 600;">Account Secured</h4>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">Your account is protected by industry-standard encryption and secure HIPAA-compliant protocols. Multi-factor authentication is active via OTP verification.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Premium Modals -->
+<div id="editProfileModal" class="premium-modal-overlay">
+    <div class="premium-modal-content glass-card">
+        <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+            <i data-lucide="edit-3" style="color: var(--primary);"></i> Edit Profile
+        </h3>
+        <form method="POST" action="{{ url_for('edit_profile') }}">
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label for="email" style="font-weight: 500; color: var(--text-muted);">Email Address</label>
+                <input type="email" id="email" name="email" value="{{ current_user.email }}" required class="premium-input">
+            </div>
+            
+            <div class="input-group" style="margin-bottom: 1.5rem;">
+                <label for="contact_number" style="font-weight: 500; color: var(--text-muted);">Contact Number</label>
+                <input type="text" id="contact_number" name="contact_number" value="{{ current_user.contact_number }}" required class="premium-input">
+            </div>
+            
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                <button type="button" onclick="document.getElementById('editProfileModal').classList.remove('active')" class="btn-outline">Cancel</button>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="changePasswordModal" class="premium-modal-overlay">
+    <div class="premium-modal-content glass-card">
+        <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+            <i data-lucide="key" style="color: var(--primary);"></i> Change Password
+        </h3>
+        <form method="POST" action="{{ url_for('change_password') }}">
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label for="current_password" style="font-weight: 500; color: var(--text-muted);">Current Password</label>
+                <input type="password" id="current_password" name="current_password" required class="premium-input">
+            </div>
+            
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label for="new_password" style="font-weight: 500; color: var(--text-muted);">New Password</label>
+                <input type="password" id="new_password" name="new_password" required class="premium-input">
+            </div>
+            
+            <div class="input-group" style="margin-bottom: 1.5rem;">
+                <label for="confirm_password" style="font-weight: 500; color: var(--text-muted);">Confirm New Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" required class="premium-input">
+            </div>
+            
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                <button type="button" onclick="document.getElementById('changePasswordModal').classList.remove('active')" class="btn-outline">Cancel</button>
+                <button type="submit" class="btn-primary">Update Password</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Profile Action Buttons */
+.btn-profile-action {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-main);
+    font-weight: 500;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.btn-profile-action i {
+    width: 18px;
+    height: 18px;
+    color: var(--primary);
+}
+
+.btn-profile-action:hover {
+    background: var(--bg-color);
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.btn-profile-action.text-danger {
+    color: var(--severity-high);
+    border-color: rgba(239,68,68,0.2);
+}
+
+.btn-profile-action.text-danger i {
+    color: var(--severity-high);
+}
+
+.btn-profile-action.text-danger:hover {
+    background: rgba(239,68,68,0.05);
+    border-color: var(--severity-high);
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.25rem;
+}
+
+.premium-stat-box {
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.premium-stat-box:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+    border-color: var(--primary-light);
+}
+
+.stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--primary-light);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.stat-icon i { width: 20px; height: 20px; }
+
+.stat-value {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+/* Premium Inputs (reused from index.html) */
+.premium-input {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    background: var(--bg-color);
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    color: var(--text-main);
+    font-size: 1rem;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.premium-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.btn-outline {
+    background: transparent;
+    border: 2px solid var(--border-color);
+    color: var(--text-main);
+    padding: 0.75rem 1.5rem;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-outline:hover {
+    border-color: var(--text-muted);
+}
+
+/* Premium Modals */
+.premium-modal-overlay {
+    position: fixed; 
+    top: 0; left: 0; right: 0; bottom: 0; 
+    background: rgba(15, 23, 42, 0.7); 
+    backdrop-filter: blur(4px);
+    z-index: 9999; 
+    display: none; 
+    justify-content: center; 
+    align-items: center; 
+    opacity: 0; 
+    transition: opacity 0.3s;
+}
+
+.premium-modal-overlay.active { 
+    display: flex; 
+    opacity: 1; 
+}
+
+.premium-modal-content {
+    padding: 2.5rem; 
+    border-radius: 20px; 
+    width: 100%; 
+    max-width: 450px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.25); 
+    transform: translateY(-20px); 
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.premium-modal-overlay.active .premium-modal-content { 
+    transform: translateY(0); 
+}
+</style>
+{% endblock %}

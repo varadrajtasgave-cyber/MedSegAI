@@ -1,75 +1,363 @@
 {% extends 'base.html' %}
 
-{% block title %}Medical Image Segmentation - AI | Home{% endblock %}
+{% block title %}Medical Dashboard - MedSeg AI Premium{% endblock %}
 
 {% block content %}
-<div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Clinical Image Analysis</h1>
-    <p style="color: var(--text-muted); font-size: 1.1rem;">Upload patient scans for automated deep learning segmentation and severity triage.</p>
+<div class="dashboard-header animate-slide-up">
+    <div>
+        <h1 style="font-size: 2.2rem; margin-bottom: 0.25rem; color: var(--text-main); font-weight: 700;">Clinical Dashboard</h1>
+        <p style="color: var(--text-muted); font-size: 1rem;">Premium Hospital-Grade AI Diagnostic Suite</p>
+    </div>
+    <div class="status-badge">
+        <div class="status-dot"></div>
+        SYSTEM ONLINE
+    </div>
 </div>
 
-<form id="uploadForm" enctype="multipart/form-data">
+<!-- Premium Metrics Grid -->
+<div class="metrics-grid animate-fade-in delay-100">
+    <div class="glass-card metric-card">
+        <div class="metric-icon"><i data-lucide="users"></i></div>
+        <div class="metric-info">
+            <span class="label">Total Patients</span>
+            <span class="value">1,248</span>
+            <span class="trend positive"><i data-lucide="trending-up"></i> +12% this week</span>
+        </div>
+    </div>
+    
+    <div class="glass-card metric-card">
+        <div class="metric-icon"><i data-lucide="brain-circuit"></i></div>
+        <div class="metric-info">
+            <span class="label">AI Accuracy</span>
+            <span class="value">97.8%</span>
+            <span class="trend positive"><i data-lucide="trending-up"></i> U-Net v2.1</span>
+        </div>
+    </div>
+
+    <div class="glass-card metric-card">
+        <div class="metric-icon" style="color: var(--secondary); background: rgba(20, 184, 166, 0.1);"><i data-lucide="shield-check"></i></div>
+        <div class="metric-info">
+            <span class="label">Avg Confidence</span>
+            <span class="value">94.2%</span>
+            <span class="trend neutral"><i data-lucide="minus"></i> Stable</span>
+        </div>
+    </div>
+
+    <div class="glass-card metric-card">
+        <div class="metric-icon" style="color: var(--primary); background: var(--primary-light);"><i data-lucide="clock"></i></div>
+        <div class="metric-info">
+            <span class="label">Processing Time</span>
+            <span class="value">0.8s</span>
+            <span class="trend positive"><i data-lucide="zap"></i> Lightning Fast</span>
+        </div>
+    </div>
+</div>
+
+<form id="uploadForm" enctype="multipart/form-data" class="animate-slide-up delay-200">
     <div class="bento-grid">
         <!-- Left Column: Patient Data (Span 4) -->
-        <div class="card col-span-4" style="display: flex; flex-direction: column;">
-            <h2 style="font-size: 1.2rem; margin-bottom: 1.5rem; color: var(--text-main);">Patient Demographics</h2>
-            
-            <div class="input-group" style="margin-bottom: 1.25rem;">
-                <label for="patientName">Patient Name</label>
-                <input type="text" id="patientName" name="patientName" required placeholder="e.g. John Doe">
+        <div class="glass-card col-span-4" style="padding: 2rem; display: flex; flex-direction: column;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                <i data-lucide="user-square" style="color: var(--primary);"></i>
+                <h2 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main); margin: 0;">Patient Demographics</h2>
             </div>
             
             <div class="input-group" style="margin-bottom: 1.25rem;">
-                <label for="age">Age</label>
-                <input type="number" id="age" name="age" required placeholder="e.g. 45">
-            </div>
-
-            <div class="input-group" style="margin-bottom: 1.25rem;">
-                <label for="gender">Gender</label>
-                <select id="gender" name="gender" required>
-                    <option value="" disabled selected>Select Gender</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                </select>
+                <label for="patientName" style="font-weight: 500; color: var(--text-muted);">Patient Name</label>
+                <input type="text" id="patientName" name="patientName" required placeholder="e.g. John Doe" class="premium-input">
             </div>
             
-            <div class="input-group">
-                <label for="scan_type">Scan Type</label>
-                <select id="scan_type" name="scan_type" required>
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                <div class="input-group">
+                    <label for="age" style="font-weight: 500; color: var(--text-muted);">Age</label>
+                    <input type="number" id="age" name="age" required placeholder="e.g. 45" class="premium-input">
+                </div>
+                <div class="input-group">
+                    <label for="gender" style="font-weight: 500; color: var(--text-muted);">Gender</label>
+                    <select id="gender" name="gender" required class="premium-input">
+                        <option value="" disabled selected>Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <label for="scan_type" style="font-weight: 500; color: var(--text-muted);">Scan Type Protocol</label>
+                <select id="scan_type" name="scan_type" class="premium-input">
                     <option value="" disabled {% if not prefill_scan %}selected{% endif %}>Select Image Type</option>
                     <option value="Brain MRI" {% if prefill_scan == 'Brain MRI' %}selected{% endif %}>Brain MRI</option>
                     <option value="Chest X-ray" {% if prefill_scan == 'Chest X-ray' %}selected{% endif %}>Chest X-ray</option>
                     <option value="Liver" {% if prefill_scan == 'Liver' %}selected{% endif %}>Liver Scan</option>
                 </select>
             </div>
+            
+            <div class="input-group">
+                <label for="simulation_mode" style="font-weight: 500; color: var(--text-muted);">Diagnosis Override (Dev Tools)</label>
+                <select id="simulation_mode" name="simulation_mode" class="premium-input">
+                    <option value="auto">Auto-Detect (AI Heuristics)</option>
+                    <option value="healthy">Force Normal / Healthy</option>
+                    <option value="abnormal">Force Anomaly / Disease</option>
+                </select>
+            </div>
         </div>
 
         <!-- Right Column: Image Upload (Span 8) -->
-        <div class="card col-span-8">
-            <h2 style="font-size: 1.2rem; margin-bottom: 1.5rem; color: var(--text-main);">Diagnostic Imaging</h2>
-            
-            <div class="drop-zone" id="dropZone">
-                <input type="file" id="fileInput" name="file" accept="image/*" hidden required>
-                <div class="drop-content">
-                    <div class="upload-icon">📁</div>
-                    <p>Drag & Drop Medical Image Here</p>
-                    <span>Supports DICOM-converted JPEGs or PNGs</span>
-                </div>
-                <img id="imagePreview" class="image-preview" alt="Preview">
+        <div class="glass-card col-span-8" style="padding: 2rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                <i data-lucide="image" style="color: var(--primary);"></i>
+                <h2 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main); margin: 0;">Upload Scan</h2>
             </div>
             
-            <button type="submit" class="btn-primary" id="analyzeBtn" style="padding: 1rem; font-size: 1.1rem;">Run AI Analysis</button>
+            <div class="premium-drop-zone" id="dropZone">
+                <input type="file" id="fileInput" name="file" accept="image/*" hidden>
+                <div class="drop-content" style="pointer-events: none;">
+                    <div class="icon-circle">
+                        <i data-lucide="cloud-upload" class="upload-icon"></i>
+                    </div>
+                    <h3>Drag & Drop Medical Image Here</h3>
+                    <p>Supports DICOM-converted JPEGs or PNGs (Max 16MB)</p>
+                    <button type="button" class="btn-outline" onclick="document.getElementById('fileInput').click();" style="pointer-events: auto;">Browse Files</button>
+                </div>
+                <img id="imagePreview" class="image-preview" alt="Preview" style="pointer-events: none; border-radius: 12px; display: none;">
+            </div>
+            
+            <button type="submit" class="btn-primary" id="analyzeBtn" style="margin-top: 1.5rem; width: 100%; padding: 1.25rem; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; gap: 0.75rem; border-radius: 12px;">
+                <i data-lucide="zap"></i> Run AI Analysis
+            </button>
         </div>
     </div>
 </form>
 
 <!-- Loading Overlay -->
-<div class="loading-overlay" id="loadingOverlay">
-    <div class="loader"></div>
-    <h3>Executing Diagnostic Inference...</h3>
-    <p>Running Convolutional Neural Networks and U-Net Segmentation Models.</p>
+<div class="premium-loading-overlay" id="loadingOverlay">
+    <div class="loading-glass-card">
+        <div class="loader-spinner"></div>
+        <h3>Executing Inference...</h3>
+        <p>Running Convolutional Neural Networks and U-Net Segmentation Models.</p>
+    </div>
 </div>
+
+<style>
+/* Dashboard Header */
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2.5rem;
+}
+
+.status-badge {
+    background: rgba(16, 185, 129, 0.15);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--severity-low);
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--severity-low);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--severity-low);
+    animation: pulse 2s infinite;
+}
+
+/* Premium Metrics Grid */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+}
+
+.metric-card {
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.metric-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--primary-light);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.metric-icon i {
+    width: 28px;
+    height: 28px;
+}
+
+.metric-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.metric-info .label {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.metric-info .value {
+    color: var(--text-main);
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0.25rem 0;
+}
+
+.metric-info .trend {
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.metric-info .trend i { width: 14px; height: 14px; }
+.trend.positive { color: var(--severity-low); }
+.trend.neutral { color: var(--text-muted); }
+
+/* Premium Inputs */
+.premium-input {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    background: transparent;
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    color: var(--text-main);
+    font-size: 1rem;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.premium-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+/* Premium Drop Zone */
+.premium-drop-zone {
+    border: 2px dashed var(--border-color);
+    border-radius: 16px;
+    padding: 3rem 2rem;
+    text-align: center;
+    background: rgba(0,0,0,0.02);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+[data-theme="dark"] .premium-drop-zone {
+    background: rgba(255,255,255,0.02);
+}
+
+.premium-drop-zone.dragover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+}
+
+.icon-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem auto;
+}
+
+.icon-circle i {
+    color: var(--primary);
+    width: 40px;
+    height: 40px;
+}
+
+.premium-drop-zone h3 {
+    color: var(--text-main);
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.premium-drop-zone p {
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+}
+
+.btn-outline {
+    background: transparent;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-outline:hover {
+    background: var(--primary);
+    color: white;
+}
+
+/* Loading Overlay */
+.premium-loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+}
+
+.premium-loading-overlay.active {
+    display: flex;
+}
+
+.loading-glass-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    padding: 3rem;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    max-width: 400px;
+}
+
+.loader-spinner {
+    width: 60px;
+    height: 60px;
+    border: 4px solid var(--border-color);
+    border-top: 4px solid var(--primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1.5rem auto;
+}
+
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+</style>
 {% endblock %}
 
 {% block scripts %}

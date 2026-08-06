@@ -4,102 +4,169 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Medical Image Segmentation - AI{% endblock %}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    {% block extra_head %}{% endblock %}
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @keyframes bounce-smile {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .smile-anim {
+            animation: bounce-smile 1s infinite;
+        }
+    </style>
 </head>
 <body>
-    <div class="background-mesh"></div>
-    
-    <div class="dashboard-layout">
-        <!-- Sidebar -->
+    {% set auth_pages = ['login', 'register', 'forgot_password', 'verify_otp', 'reset_password'] %}
+    <div class="dashboard-layout {% if request.endpoint in auth_pages %}auth-layout{% endif %}">
+        
+        {% if request.endpoint not in auth_pages %}
+        <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="sidebar-logo">
-                <span class="highlight">Medical Image</span> Segmentation - AI
+                <i data-lucide="activity" style="display:inline-block; vertical-align:middle; margin-right:8px; color:var(--primary);"></i>
+                <span class="logo-text" style="font-weight: 700; font-size:1.25rem;">MedSeg <span style="color:var(--primary);">AI</span></span>
             </div>
             
-            <div class="sidebar-menu">
-                <a href="/" class="menu-item {% if request.path == '/' %}active{% endif %}">
-                    🏠 Home
+            <nav class="sidebar-menu">
+                <a href="{{ url_for('index') }}" class="menu-item {% if request.endpoint == 'index' %}active{% endif %}">
+                    <i data-lucide="home"></i>
+                    <span class="menu-text">Dashboard</span>
                 </a>
                 
-                <!-- Brain MRI Group -->
-                <div class="menu-item" onclick="toggleSubmenu('brain-submenu')">
-                    🧠 Brain MRI
-                </div>
-                <div class="submenu" id="brain-submenu">
-                    <a href="/?scan=Brain MRI">Upload MRI</a>
-                    <a href="/history?filter=Brain MRI">Prediction</a>
-                    <a href="/history?filter=Brain MRI">Reports</a>
-                </div>
+                <a href="{{ url_for('history') }}" class="menu-item {% if request.endpoint == 'history' %}active{% endif %}">
+                    <i data-lucide="folder-clock"></i>
+                    <span class="menu-text">Patient History</span>
+                </a>
                 
-                <!-- Chest X-ray Group -->
-                <div class="menu-item" onclick="toggleSubmenu('chest-submenu')">
-                    🫁 Chest X-ray
-                </div>
-                <div class="submenu" id="chest-submenu">
-                    <a href="/?scan=Chest X-ray">Upload X-ray</a>
-                    <a href="/history?filter=Chest X-ray">Prediction</a>
-                    <a href="/history?filter=Chest X-ray">Reports</a>
-                </div>
+                <a href="{{ url_for('analytics') }}" class="menu-item {% if request.endpoint == 'analytics' %}active{% endif %}">
+                    <i data-lucide="bar-chart-2"></i>
+                    <span class="menu-text">Analytics</span>
+                </a>
                 
-                <!-- Liver Group -->
-                <div class="menu-item" onclick="toggleSubmenu('liver-submenu')">
-                    🫀 Liver
-                </div>
-                <div class="submenu" id="liver-submenu">
-                    <a href="/?scan=Liver">Upload Scan</a>
-                    <a href="/history?filter=Liver">Prediction</a>
-                    <a href="/history?filter=Liver">Reports</a>
-                </div>
+                <a href="{{ url_for('profile') }}" class="menu-item {% if request.endpoint == 'profile' %}active{% endif %}">
+                    <i data-lucide="user"></i>
+                    <span class="menu-text">Profile</span>
+                </a>
 
-                <!-- Main Links Group -->
-                <a href="/history" class="menu-item {% if request.path == '/history' %}active{% endif %}" style="margin-top: 1rem;">
-                    📜 History
+                <a href="{{ url_for('about') }}" class="menu-item {% if request.endpoint == 'about' %}active{% endif %}">
+                    <i data-lucide="info"></i>
+                    <span class="menu-text">About</span>
                 </a>
-                <a href="/analytics" class="menu-item {% if request.path == '/analytics' %}active{% endif %}">
-                    📊 Analytics
+
+                <a href="{{ url_for('contact') }}" class="menu-item {% if request.endpoint == 'contact' %}active{% endif %}">
+                    <i data-lucide="message-square"></i>
+                    <span class="menu-text">Support</span>
                 </a>
-                <a href="/about" class="menu-item {% if request.path == '/about' %}active{% endif %}">
-                    ℹ️ About
-                </a>
-                <a href="/contact" class="menu-item {% if request.path == '/contact' %}active{% endif %}">
-                    📞 Contact
-                </a>
-            </div>
+                
+            </nav>
             
-            <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
-                🌓 Switch Theme
+            <button class="theme-toggle" id="themeToggle" title="Toggle Light/Dark Mode" onclick="toggleTheme()">
+                <i data-lucide="moon" class="dark-icon" style="display:none;"></i>
+                <i data-lucide="sun" class="light-icon"></i>
+                <span class="menu-text">Toggle Theme</span>
             </button>
         </aside>
+        {% endif %}
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <div class="container">
-                {% block content %}{% endblock %}
-            </div>
+        <!-- Main Content Area -->
+        <main class="main-content" {% if request.endpoint in auth_pages %}style="margin-left:0; width:100%; display:flex; justify-content:center; align-items:center; min-height:100vh;"{% endif %}>
+            
+            {% if request.endpoint not in auth_pages %}
+            <!-- Top Navigation Bar -->
+            <header class="topbar glass-card animate-fade-in delay-100">
+                <div class="topbar-search">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" placeholder="Search patients, scans, or reports...">
+                </div>
+                <div class="topbar-actions">
+                    <button class="icon-btn" title="Notifications">
+                        <i data-lucide="bell"></i>
+                        <span class="notification-dot"></span>
+                    </button>
+                    <button class="theme-toggle-icon icon-btn" id="themeToggleTop" title="Toggle Theme" onclick="toggleTheme()">
+                        <i data-lucide="moon" class="dark-icon" style="display:none;"></i>
+                        <i data-lucide="sun" class="light-icon"></i>
+                    </button>
+                    <div class="doctor-profile-dropdown">
+                        <img src="https://ui-avatars.com/api/?name={{ current_user.full_name if current_user.is_authenticated else 'Doc' }}&background=2563EB&color=fff" alt="Profile" class="profile-avatar">
+                        <div class="profile-info">
+                            <span class="profile-name">Dr. {{ current_user.full_name.split(' ')[0] if current_user.is_authenticated else 'Doctor' }}</span>
+                            <span class="profile-role">Radiologist</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            {% endif %}
+
+            <!-- Flash Messages -->
+            {% block flash_messages %}
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-messages" style="position: absolute; top: 20px; right: 20px; z-index: 9999;">
+                  {% for category, message in messages %}
+                    <div class="flash-toast flash-{{ category }}" style="padding: 1rem; margin-bottom: 1rem; border-radius: 8px; background-color: var(--surface); box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); border-left: 4px solid {% if category == 'success' %}#10b981{% elif category == 'error' or category == 'error_smile' %}#ef4444{% else %}#3b82f6{% endif %}; transition: opacity 0.5s ease;">
+                      {% if category == 'error_smile' %}
+                        <div style="display: flex; align-items: center; gap: 8px; color: #ef4444; font-weight: 600;">
+                            <span>{{ message }}</span>
+                            <i data-lucide="smile" class="smile-anim" style="color: #ef4444;"></i>
+                        </div>
+                      {% else %}
+                        {{ message }}
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+            {% endblock %}
+
+            {% block content %}{% endblock %}
         </main>
     </div>
 
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
     <script>
-        // Submenu Toggle
-        function toggleSubmenu(id) {
-            const submenu = document.getElementById(id);
-            submenu.classList.toggle('open');
-        }
-        
+        lucide.createIcons();
+
         // Theme Toggle Logic
         function toggleTheme() {
             const currentTheme = document.body.getAttribute('data-theme');
             const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
             document.body.setAttribute('data-theme', newTheme);
             localStorage.setItem('medseg_theme', newTheme);
+            updateThemeIcon(newTheme);
         }
         
+        function updateThemeIcon(theme) {
+            const darkIcon = document.querySelector('.dark-icon');
+            const lightIcon = document.querySelector('.light-icon');
+            if(theme === 'dark') {
+                darkIcon.style.display = 'block';
+                lightIcon.style.display = 'none';
+            } else {
+                darkIcon.style.display = 'none';
+                lightIcon.style.display = 'block';
+            }
+        }
+
         // Auto-load Theme
         const savedTheme = localStorage.getItem('medseg_theme') || 'light';
         document.body.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        // Auto-hide smile flash
+        setTimeout(() => {
+            const toasts = document.querySelectorAll('.flash-error_smile');
+            toasts.forEach(toast => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 500);
+            });
+        }, 2500);
     </script>
     {% block scripts %}{% endblock %}
 </body>
