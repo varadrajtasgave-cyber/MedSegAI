@@ -58,7 +58,7 @@ def extract_features_pytorch(image_path):
     weights_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'weights', 'cnn_weights.pth')
     
     if os.path.exists(weights_path):
-        model.load_state_dict(torch.load(weights_path, weights_only=True))
+        model.load_state_dict(torch.load(weights_path, map_location=torch.device('cpu'), weights_only=True))
     model.eval()
     
     # 2. Image Preprocessing
